@@ -1,10 +1,4 @@
-﻿# Strawberry CLI — Terminal Installer
-# PowerShell / Windows Terminal:
-#   irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex
-# Command Prompt (cmd.exe):
-#   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex"
-
-function Invoke-StrawberryInstaller {
+﻿function Invoke-StrawberryInstaller {
     [CmdletBinding()]
     param(
         [string]$Version = "latest",
