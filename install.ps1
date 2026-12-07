@@ -56,12 +56,12 @@ function Invoke-StrawberryInstaller {
         if (Test-Path $InstallRoot) {
             Remove-Item $InstallRoot -Recurse -Force -ErrorAction SilentlyContinue
         }
-        Write-Host "[✓] Strawberry CLI uninstalled." -ForegroundColor Green
+        Write-Host "[OK] Strawberry CLI uninstalled." -ForegroundColor Green
         return
     }
 
     Write-Host ""
-    Write-Host "  Strawberry CLI — Terminal Installer" -ForegroundColor Red
+    Write-Host "  Strawberry CLI - Terminal Installer" -ForegroundColor Red
     Write-Host "  Target: $ExePath" -ForegroundColor DarkGray
     Write-Host ""
 
@@ -121,7 +121,7 @@ function Invoke-StrawberryInstaller {
         & $ExePath daemon --detach
 
         Write-Host ""
-        Write-Host "[✓] Strawberry installed successfully!" -ForegroundColor Green
+        Write-Host "[OK] Strawberry installed successfully!" -ForegroundColor Green
         Write-Host "    Run 'strawberry' (or 'strawberry pro') in this or a new terminal." -ForegroundColor White
         Write-Host ""
     }
