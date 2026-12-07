@@ -125,7 +125,10 @@ class KeyboardController:
                     is_focused = (console_hwnd != 0 and console_hwnd == foreground_hwnd)
 
                     if self.handle_key_event(wParam, kb.vkCode, is_focused):
+                        from strawberry_cli.core.terminal import close_host_terminal
+
                         self.stop()
+                        close_host_terminal()
                         os._exit(0)
 
                 return user32.CallNextHookEx(self._hook, nCode, wParam, lParam)

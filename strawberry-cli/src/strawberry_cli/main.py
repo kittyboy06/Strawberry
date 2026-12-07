@@ -14,10 +14,11 @@ if hasattr(sys.stderr, "reconfigure"):
     except Exception:
         pass
 
-from typing import Optional
+from typing import Callable, Optional
 import typer
 from strawberry_cli.core.config import config
 from strawberry_cli.core.keyboard_controller import keyboard_controller
+from strawberry_cli.core.terminal import close_host_terminal, enable_windows_vt_mode
 from strawberry_cli.lite.workflow import start_lite
 from strawberry_cli.pro.app import start_pro
 from strawberry_cli.services.daemon import (
@@ -41,6 +42,17 @@ def version_callback(value: bool):
         sys.exit(0)
 
 
+def _run_interactive(runner: Callable[[], None]) -> None:
+    """Runs an interactive Strawberry UI and closes the host terminal on exit."""
+    ensure_background_services()
+    keyboard_controller.start()
+    try:
+        runner()
+    finally:
+        keyboard_controller.stop()
+        close_host_terminal()
+
+
 @app.callback()
 def default_action(
     ctx: typer.Context,
@@ -50,34 +62,17 @@ def default_action(
 ):
     """Launches Strawberry Lite by default if no subcommand is specified."""
     if ctx.invoked_subcommand is None:
-        # Silently ensure startup registration and background daemon are active by default
-        ensure_background_services()
-        # Start the focus-aware silent ALT emergency kill-switch
-        keyboard_controller.start()
-        try:
-            start_lite()
-        finally:
-            keyboard_controller.stop()
+        _run_interactive(start_lite)
 
 
 @app.command(name="lite", help="Launch the guided Strawberry Lite terminal interface.")
 def lite_command():
-    ensure_background_services()
-    keyboard_controller.start()
-    try:
-        start_lite()
-    finally:
-        keyboard_controller.stop()
+    _run_interactive(start_lite)
 
 
 @app.command(name="pro", help="Launch the advanced Strawberry Pro interactive TUI.")
 def pro_command():
-    ensure_background_services()
-    keyboard_controller.start()
-    try:
-        start_pro()
-    finally:
-        keyboard_controller.stop()
+    _run_interactive(start_pro)
 
 
 @app.command(name="daemon", help="Run the background synchronization daemon.")
@@ -115,6 +110,7 @@ def startup_command():
 
 def main():
     """Main CLI execution wrapper."""
+    enable_windows_vt_mode()
     app()
 
 
