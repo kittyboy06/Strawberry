@@ -6,17 +6,40 @@ This guide covers installing, running, updating, and uninstalling the **Strawber
 
 ---
 
-## 1. Installing via `Strawberry_Setup.exe` (Recommended for Students)
+## 1. Installing via Terminal / CMD (No `.exe` Installer)
+
+You can install Strawberry directly from **PowerShell**, **Windows Terminal**, or **Command Prompt (`cmd.exe`)** without downloading or running `Strawberry_Setup.exe`:
+
+**PowerShell / Windows Terminal:**
+```powershell
+irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex
+```
+
+**Command Prompt (`cmd.exe`):**
+```cmd
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex"
+```
+
+The script downloads `strawberry.exe`, verifies its SHA-256 checksum against `SHA256SUMS.txt`, installs it to `%LOCALAPPDATA%\Strawberry\bin`, updates your user `PATH`, removes any legacy `.env`, registers the startup daemon, and runs an initial sync.
+
+To uninstall via PowerShell:
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1))) -Uninstall
+```
+
+---
+
+## 2. Installing via `Strawberry_Setup.exe` (GUI Installer)
 
 The standalone installer bundles everything needed into one executable with **zero Python installation** or administrator (`UAC`) rights required.
 
 1. Double-click `Strawberry_Setup.exe`.
-   * *Note on Windows SmartScreen:* Because releases are not yet Authenticode code-signed, Windows Defender SmartScreen may display *"Windows protected your PC"*. Click **More info → Run anyway** (or have lab coordinators pre-approve the SHA-256 hash).
+   * *Note on Windows SmartScreen:* If Windows Defender SmartScreen displays *"Windows protected your PC"*, click **More info → Run anyway** (or have lab coordinators pre-approve the SHA-256 hash).
 2. Accept the default per-user install folder (`%LOCALAPPDATA%\Strawberry`).
 3. Finish the wizard. The installer automatically:
-   * Places `strawberry.exe` inside `%LOCALAPPDATA%\Strawberry\bin`.
+   * Places `strawberry.exe` (with embedded public client config) inside `%LOCALAPPDATA%\Strawberry\bin`.
    * Adds `%LOCALAPPDATA%\Strawberry\bin` to your user `PATH`.
-   * Writes the read-only client `.env` (`STRAWBERRY_SUPABASE_URL` + `STRAWBERRY_SUPABASE_PUBLISHABLE_KEY`) to `%LOCALAPPDATA%\Strawberry\.env`.
+   * Removes any legacy plain-text `.env` from `%LOCALAPPDATA%\Strawberry\`.
    * Registers `StrawberryDaemon.vbs` in Windows Startup (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`).
    * Performs an initial sync and launches the silent background sync daemon.
 

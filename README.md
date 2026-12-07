@@ -144,7 +144,23 @@ With Strawberry, students open their terminal, make three quick selections, and 
 
 ---
 
-## 🚀 Getting Started
+## ⚡ Quick Install (Students — Terminal / CMD)
+
+Install Strawberry directly from **PowerShell** or **Command Prompt** without running an `.exe` installer:
+
+**PowerShell / Windows Terminal:**
+```powershell
+irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex
+```
+
+**Command Prompt (`cmd.exe`):**
+```cmd
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex"
+```
+
+---
+
+## 🚀 Getting Started (Developers)
 
 ### 1. Clone Repository
 
