@@ -24,7 +24,7 @@ The script downloads `strawberry.exe`, verifies its SHA-256 checksum against `SH
 
 To uninstall via PowerShell:
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1))) -Uninstall
+$env:STRAWBERRY_UNINSTALL = "1"; irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex
 ```
 
 ---
