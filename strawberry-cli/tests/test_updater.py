@@ -7,6 +7,7 @@ from strawberry_cli.services.updater import (
     extract_sha256_for_asset,
     is_newer_version,
     parse_version,
+    spawn_updated_daemon,
 )
 
 
@@ -112,3 +113,30 @@ def test_auto_updater_aborts_on_checksum_mismatch(tmp_path, monkeypatch):
     assert res["updated"] is False
     assert res["status"] == "checksum_mismatch"
     assert target_exe.read_bytes() == b"original-safe-binary"
+
+
+def test_spawn_updated_daemon_creates_no_window(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+
+    if sys.platform != "win32":
+        return
+
+    captured = {}
+
+    def fake_popen(cmd, **kwargs):
+        captured["cmd"] = cmd
+        captured["kwargs"] = kwargs
+
+    monkeypatch.setattr(subprocess, "Popen", fake_popen)
+    fake_exe = tmp_path / "strawberry.exe"
+
+    assert spawn_updated_daemon(exe_path=fake_exe) is True
+    assert captured["cmd"] == [str(fake_exe), "daemon"]
+    flags = captured["kwargs"]["creationflags"]
+    assert flags == getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    assert not (flags & 0x00000008)  # Must not combine with DETACHED_PROCESS
+    assert captured["kwargs"]["startupinfo"].wShowWindow == 0
+    assert captured["kwargs"]["stdin"] == subprocess.DEVNULL
+    assert captured["kwargs"]["stdout"] == subprocess.DEVNULL
+    assert captured["kwargs"]["stderr"] == subprocess.DEVNULL
