@@ -2,7 +2,7 @@
 > **"Pick your program. Paste your code."**
 
 [![CI](https://github.com/Kittyboy06/Strawberry/actions/workflows/ci.yml/badge.svg)](https://github.com/Kittyboy06/Strawberry/actions/workflows/ci.yml)
-[![Release v0.3.0](https://img.shields.io/badge/release-v0.3.0-c92a42.svg)](https://github.com/Kittyboy06/Strawberry/releases/tag/v0.3.0)
+[![Release v0.5.0](https://img.shields.io/badge/release-v0.5.0-c92a42.svg)](https://github.com/Kittyboy06/Strawberry/releases/tag/v0.5.0)
 [![Admin Portal](https://img.shields.io/badge/Admin_Portal-Live_on_Vercel-black.svg)](https://strawberry-cli.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
