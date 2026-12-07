@@ -119,6 +119,8 @@ class KeyboardController:
             user32.GetForegroundWindow.restype = wintypes.HWND
             user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
             user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+            user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+            user32.GetClassNameW.restype = ctypes.c_int
 
             user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HOOKPROC, wintypes.HMODULE, wintypes.DWORD]
             user32.SetWindowsHookExW.restype = wintypes.HHOOK
@@ -139,6 +141,12 @@ class KeyboardController:
                     user32.GetWindowThreadProcessId(foreground_hwnd, ctypes.byref(fg_pid))
                     if int(fg_pid.value) in ancestor_pids:
                         return True
+                # Windows 11 delegates cmd.exe/powershell.exe to Windows Terminal
+                # (CASCADIA_HOSTING_WINDOW_CLASS) without it being a direct parent PID.
+                class_buf = ctypes.create_unicode_buffer(128)
+                length = user32.GetClassNameW(foreground_hwnd, class_buf, 128)
+                if length > 0 and class_buf.value[:length] == "CASCADIA_HOSTING_WINDOW_CLASS":
+                    return True
                 return False
 
             def low_level_keyboard_proc(nCode, wParam, lParam):

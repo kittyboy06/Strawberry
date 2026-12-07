@@ -16,6 +16,7 @@ TERMINAL_HOST_NAMES = SHELL_PROCESS_NAMES | frozenset({
     "windowsterminal.exe",
     "openconsole.exe",
     "conhost.exe",
+    "code.exe",
     "strawberry.exe",
 })
 
