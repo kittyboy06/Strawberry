@@ -1,4 +1,4 @@
-﻿function Invoke-StrawberryInstaller {
+function Invoke-StrawberryInstaller {
     [CmdletBinding()]
     param(
         [string]$Version = "latest",
