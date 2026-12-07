@@ -1,6 +1,6 @@
 [project]
 name = "strawberry-cli"
-version = "1.0.0"
+version = "1.0.1"
 description = "Standalone Windows CLI-Based Laboratory Program Retrieval System"
 readme = "README.md"
 authors = [
