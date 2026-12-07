@@ -8,6 +8,11 @@ from pathlib import Path
 from typing import Optional
 from strawberry_cli.core.config import config
 from strawberry_cli.repository.supabase_sync import supabase_sync
+from strawberry_cli.services.updater import (
+    auto_updater,
+    cleanup_old_binaries,
+    spawn_updated_daemon,
+)
 
 try:
     import ctypes
@@ -74,6 +79,7 @@ def run_daemon(poll_interval: Optional[int] = None) -> None:
         sys.stdout.write("Strawberry Sync Daemon is already running.\n")
         sys.exit(0)
 
+    cleanup_old_binaries()
     interval = poll_interval or config.daemon_poll_interval_seconds
     sys.stdout.write(f"🍓 Strawberry Sync Daemon started. Polling every {interval}s.\n")
     sys.stdout.flush()
@@ -86,6 +92,17 @@ def run_daemon(poll_interval: Optional[int] = None) -> None:
                     f"[{time.strftime('%X')}] Synced catalog. Downloaded {result.get('files_downloaded', 0)} files.\n"
                 )
                 sys.stdout.flush()
+
+                update_res = auto_updater.check_and_update()
+                if update_res.get("updated"):
+                    sys.stdout.write(
+                        f"[{time.strftime('%X')}] Updated Strawberry {update_res.get('from_version')} -> {update_res.get('to_version')}. Restarting daemon...\n"
+                    )
+                    sys.stdout.flush()
+                    release_daemon_mutex()
+                    spawn_updated_daemon()
+                    break
+
             time.sleep(interval)
     except KeyboardInterrupt:
         sys.stdout.write("\nStrawberry Daemon stopped gracefully.\n")
