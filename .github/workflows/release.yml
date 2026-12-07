@@ -40,10 +40,24 @@ jobs:
         working-directory: strawberry-cli
         run: uv pip install pyinstaller
 
-      - name: Build strawberry.exe with icon and PE version info
+      - name: Embed config and build strawberry.exe with icon and PE version info
         working-directory: strawberry-cli
+        shell: pwsh
+        env:
+          STRAWBERRY_SUPABASE_URL: ${{ vars.STRAWBERRY_SUPABASE_URL }}
+          STRAWBERRY_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STRAWBERRY_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          .\.venv\Scripts\pyinstaller.exe --onefile --name strawberry --paths src --icon ..\installer\strawberry.ico --version-file ..\installer\version_info.txt --clean src\strawberry_cli\main.py
+          if (-not $env:STRAWBERRY_SUPABASE_URL -or -not $env:STRAWBERRY_SUPABASE_PUBLISHABLE_KEY) {
+            throw "Missing repository variables STRAWBERRY_SUPABASE_URL or STRAWBERRY_SUPABASE_PUBLISHABLE_KEY."
+          }
+          try {
+            uv run python scripts\embed_config.py
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            .\.venv\Scripts\pyinstaller.exe --onefile --name strawberry --paths src --icon ..\installer\strawberry.ico --version-file ..\installer\version_info.txt --clean src\strawberry_cli\main.py
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            uv run python scripts\embed_config.py --clean
+          }
 
       - name: Login to Azure (OIDC)
         if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
@@ -66,20 +80,6 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
 
-      - name: Stage public client config (.env.student)
-        shell: pwsh
-        env:
-          PUB_URL: ${{ vars.STRAWBERRY_SUPABASE_URL }}
-          PUB_KEY: ${{ vars.STRAWBERRY_SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          if (-not $env:PUB_URL -or -not $env:PUB_KEY) {
-            throw "Missing repository variables STRAWBERRY_SUPABASE_URL or STRAWBERRY_SUPABASE_PUBLISHABLE_KEY."
-          }
-          @(
-            "STRAWBERRY_SUPABASE_URL=$($env:PUB_URL)"
-            "STRAWBERRY_SUPABASE_PUBLISHABLE_KEY=$($env:PUB_KEY)"
-          ) | Set-Content -Path "installer\.env.student" -Encoding UTF8
-
       - name: Ensure Inno Setup 6 is available
         shell: pwsh
         run: |
@@ -100,7 +100,6 @@ jobs:
         shell: pwsh
         run: |
           & "$env:ISCC_EXE" "installer\strawberry.iss"
-          Remove-Item "installer\.env.student" -Force -ErrorAction SilentlyContinue
 
       - name: Sign Strawberry_Setup.exe via Azure Trusted Signing
         if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
@@ -139,6 +138,6 @@ jobs:
             ## Strawberry ${{ inputs.tag || github.ref_name }} (Windows x64)
 
             ### Downloads
-            - **`Strawberry_Setup.exe`** — Per-user Windows installer (`PATH`, public `.env`, Windows Startup background sync daemon)
+            - **`Strawberry_Setup.exe`** — Per-user Windows installer (`PATH`, Windows Startup background sync daemon)
             - **`strawberry.exe`** — Standalone portable Windows executable
             - **`SHA256SUMS.txt`** — SHA-256 verification checksums

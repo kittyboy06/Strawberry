@@ -34,11 +34,21 @@ def _load_environment() -> None:
 _load_environment()
 
 
+def _resolve_embedded_config() -> tuple[str, str]:
+    """Returns build-time embedded (url, publishable_key) if compiled into the CLI."""
+    try:
+        from strawberry_cli.core._embedded_config import get_embedded_config
+
+        return get_embedded_config()
+    except ImportError:
+        return "", ""
+
+
 class StrawberryConfig(BaseModel):
     """Runtime configuration for Strawberry CLI."""
 
     app_name: str = "Strawberry"
-    version: str = "0.2.0"
+    version: str = "0.3.0"
     tagline: str = "Pick your program. Paste your code."
 
     # Timeout settings
@@ -62,12 +72,12 @@ class StrawberryConfig(BaseModel):
         )
     )
 
-    # Supabase remote configuration read from environment / .env (no hardcoded credentials)
+    # Supabase remote configuration: env/.env first, build-time embedded fallback second
     supabase_url: str = Field(
         default_factory=lambda: (
             os.getenv("STRAWBERRY_SUPABASE_URL")
             or os.getenv("VITE_SUPABASE_URL")
-            or ""
+            or _resolve_embedded_config()[0]
         )
     )
     supabase_publishable_key: str = Field(
@@ -76,7 +86,7 @@ class StrawberryConfig(BaseModel):
             or os.getenv("VITE_SUPABASE_PUBLISHABLE_KEY")
             or os.getenv("STRAWBERRY_SUPABASE_ANON_KEY")
             or os.getenv("VITE_SUPABASE_ANON_KEY")
-            or ""
+            or _resolve_embedded_config()[1]
         )
     )
     supabase_secret_key: str = Field(

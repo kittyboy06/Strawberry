@@ -61,3 +61,13 @@ def test_cache_service():
         assert cache.is_cached("hello.py")
         assert cache.verify_integrity("hello.py", expected_hash)
         assert cache.read_source_code("hello.py") == "print('Hello Strawberry!')\n"
+
+
+def test_cache_service_blocks_path_traversal():
+    import pytest
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        cache = CacheService(cache_dir=Path(temp_dir) / "cache")
+        for bad_name in ("../evil.exe", "..\\evil.exe", "sub/file.py", "", ".", ".."):
+            with pytest.raises(ValueError):
+                cache.get_file_path(bad_name)

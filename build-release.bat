@@ -40,6 +40,7 @@ if not defined ISCC_CMD (
 
 echo [1/5] Running strawberry-cli automated test suite...
 pushd "%~dp0strawberry-cli"
+call uv run python scripts\embed_config.py --clean >nul 2>nul
 call uv run pytest -v
 if errorlevel 1 (
     popd
@@ -47,23 +48,10 @@ if errorlevel 1 (
     if not defined STRAWBERRY_BATCH_NOPAUSE pause
     exit /b 1
 )
-
-echo.
-echo [2/5] Building standalone executable ^(strawberry.exe^)...
-if not exist ".venv\Scripts\pyinstaller.exe" (
-    call uv pip install pyinstaller
-)
-call .\.venv\Scripts\pyinstaller.exe --onefile --name strawberry --paths src --icon ..\installer\strawberry.ico --version-file ..\installer\version_info.txt --clean src\strawberry_cli\main.py
-if errorlevel 1 (
-    popd
-    echo [ERROR] PyInstaller build failed.
-    if not defined STRAWBERRY_BATCH_NOPAUSE pause
-    exit /b 1
-)
 popd
 
 echo.
-echo [3/5] Staging public client config ^(URL + Publishable Key only^)...
+echo [2/5] Reading public client config ^(URL + Publishable Key only^)...
 set "PUB_URL="
 set "PUB_KEY="
 set "AZ_EP=!AZURE_SIGNING_ENDPOINT!"
@@ -90,6 +78,30 @@ if not defined PUB_URL (
 )
 if not defined PUB_KEY (
     echo [ERROR] Missing STRAWBERRY_SUPABASE_PUBLISHABLE_KEY in root .env
+    if not defined STRAWBERRY_BATCH_NOPAUSE pause
+    exit /b 1
+)
+
+echo.
+echo [3/5] Embedding config and building standalone executable ^(strawberry.exe^)...
+pushd "%~dp0strawberry-cli"
+if not exist ".venv\Scripts\pyinstaller.exe" (
+    call uv pip install pyinstaller
+)
+call uv run python scripts\embed_config.py --url "!PUB_URL!" --key "!PUB_KEY!"
+if errorlevel 1 (
+    call uv run python scripts\embed_config.py --clean >nul 2>nul
+    popd
+    echo [ERROR] Failed to generate embedded client config.
+    if not defined STRAWBERRY_BATCH_NOPAUSE pause
+    exit /b 1
+)
+call .\.venv\Scripts\pyinstaller.exe --onefile --name strawberry --paths src --icon ..\installer\strawberry.ico --version-file ..\installer\version_info.txt --clean src\strawberry_cli\main.py
+set "PYI_ERR=%errorlevel%"
+call uv run python scripts\embed_config.py --clean >nul 2>nul
+popd
+if not "!PYI_ERR!"=="0" (
+    echo [ERROR] PyInstaller build failed.
     if not defined STRAWBERRY_BATCH_NOPAUSE pause
     exit /b 1
 )
@@ -125,18 +137,10 @@ if "!CAN_SIGN!"=="1" (
     )
 )
 
-set "STAGED_ENV=%~dp0installer\.env.student"
-(
-    echo STRAWBERRY_SUPABASE_URL=!PUB_URL!
-    echo STRAWBERRY_SUPABASE_PUBLISHABLE_KEY=!PUB_KEY!
-) > "!STAGED_ENV!"
-
 echo.
 echo [4/5] Compiling Strawberry_Setup.exe via Inno Setup...
 call "!ISCC_CMD!" "%~dp0installer\strawberry.iss"
 set "ISCC_ERR=%errorlevel%"
-
-if exist "!STAGED_ENV!" del /f /q "!STAGED_ENV!" >nul 2>nul
 
 if not "!ISCC_ERR!"=="0" (
     if exist "!SIGN_META!" del /f /q "!SIGN_META!" >nul 2>nul

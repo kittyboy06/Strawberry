@@ -4,6 +4,7 @@ seed/
 .vercel/
 installer/.env.student
 installer/.signing-metadata.json
+strawberry-cli/src/strawberry_cli/core/_embedded_config.py
 
 # Python
 __pycache__/

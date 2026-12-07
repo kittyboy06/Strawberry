@@ -14,8 +14,14 @@ class CacheService:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
     def get_file_path(self, filename: str) -> Path:
-        """Returns the absolute path to a cached file."""
-        return self.cache_dir / filename
+        """Returns the absolute path to a cached file, blocking path traversal."""
+        if not filename or filename in (".", "..") or "/" in filename or "\\" in filename:
+            raise ValueError(f"Unsafe cache filename: {filename!r}")
+        resolved_root = self.cache_dir.resolve()
+        target = (resolved_root / filename).resolve()
+        if target.parent != resolved_root:
+            raise ValueError(f"Cache path escapes cache directory: {filename!r}")
+        return target
 
     def is_cached(self, filename: str) -> bool:
         """Checks if a file exists in the cache."""
@@ -45,7 +51,8 @@ class CacheService:
 
     def save_file(self, filename: str, content: bytes, expected_sha256: str) -> Path:
         """Atomically saves and verifies a downloaded file in cache."""
-        temp_path = self.cache_dir / f"{filename}.tmp"
+        target_path = self.get_file_path(filename)
+        temp_path = target_path.with_name(f"{target_path.name}.tmp")
         temp_path.write_bytes(content)
 
         actual_sha = self.calculate_sha256(temp_path)
@@ -56,7 +63,6 @@ class CacheService:
                 f"Expected: {expected_sha256}, Got: {actual_sha}"
             )
 
-        target_path = self.get_file_path(filename)
         temp_path.replace(target_path)
         return target_path
 

@@ -1,9 +1,9 @@
 ; 🍓 Strawberry Inno Setup Script
 ; Generates: dist\Strawberry_Setup.exe
-; Installs per-user, registers PATH, installs client .env, and configures background sync daemon.
+; Installs per-user, registers PATH, and configures background sync daemon.
 
 #define MyAppName "Strawberry"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "Strawberry Contributors"
 #define MyAppURL "https://github.com/Kittyboy06/Strawberry"
 #define MyAppExeName "strawberry.exe"
@@ -16,7 +16,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-VersionInfoVersion=0.2.0.0
+VersionInfoVersion=0.3.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Strawberry — Windows CLI Laboratory Program Retrieval Installer
 VersionInfoCopyright=Copyright (c) 2026 Strawberry Contributors (MIT License)
@@ -41,15 +41,17 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-; Standalone Windows Executable
+; Standalone Windows Executable (with embedded public client config)
 Source: "..\strawberry-cli\dist\{#MyAppExeName}"; DestDir: "{app}\bin"; Flags: ignoreversion
-; Public client configuration (URL + Publishable Key only; never contains Secret Key)
-Source: "..\installer\.env.student"; DestDir: "{app}"; DestName: ".env"; Flags: ignoreversion
 ; Documentation
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\architecture.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\installation.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\admin-guide.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+
+[InstallDelete]
+; Remove legacy plain-text .env from earlier versions on install/upgrade
+Type: files; Name: "{app}\.env"
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\bin\{#MyAppExeName}"
