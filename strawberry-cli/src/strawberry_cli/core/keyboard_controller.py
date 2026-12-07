@@ -88,20 +88,15 @@ class KeyboardController:
     def _run_hook_loop(self) -> None:
         """Message pump loop for the low-level keyboard hook."""
         try:
+            from strawberry_cli.core.terminal import close_host_terminal, get_current_ancestor_pids
+
             user32 = ctypes.windll.user32
             kernel32 = ctypes.windll.kernel32
 
             self._thread_id = kernel32.GetCurrentThreadId()
+            ancestor_pids = get_current_ancestor_pids()
 
             WH_KEYBOARD_LL = 13
-            WM_KEYDOWN = 0x0100
-            WM_KEYUP = 0x0101
-            WM_SYSKEYDOWN = 0x0104
-            WM_SYSKEYUP = 0x0105
-
-            VK_MENU = 0x12
-            VK_LMENU = 0xA4
-            VK_RMENU = 0xA5
 
             class KBDLLHOOKSTRUCT(ctypes.Structure):
                 _fields_ = [
@@ -109,24 +104,49 @@ class KeyboardController:
                     ("scanCode", wintypes.DWORD),
                     ("flags", wintypes.DWORD),
                     ("time", wintypes.DWORD),
-                    ("dwExtraInfo", ctypes.c_ulong),
+                    ("dwExtraInfo", ctypes.c_size_t),
                 ]
 
+            LRESULT = ctypes.c_ssize_t
             HOOKPROC = ctypes.WINFUNCTYPE(
-                ctypes.c_long, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM
+                LRESULT, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM
             )
 
+            kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+            kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+            kernel32.GetConsoleWindow.restype = wintypes.HWND
+
+            user32.GetForegroundWindow.restype = wintypes.HWND
+            user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+            user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+
+            user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HOOKPROC, wintypes.HMODULE, wintypes.DWORD]
+            user32.SetWindowsHookExW.restype = wintypes.HHOOK
+            user32.CallNextHookEx.argtypes = [wintypes.HHOOK, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM]
+            user32.CallNextHookEx.restype = LRESULT
+            user32.UnhookWindowsHookEx.argtypes = [wintypes.HHOOK]
+            user32.UnhookWindowsHookEx.restype = wintypes.BOOL
+
+            def _is_terminal_focused() -> bool:
+                foreground_hwnd = user32.GetForegroundWindow()
+                if not foreground_hwnd:
+                    return False
+                console_hwnd = kernel32.GetConsoleWindow()
+                if console_hwnd and console_hwnd == foreground_hwnd:
+                    return True
+                if ancestor_pids:
+                    fg_pid = wintypes.DWORD(0)
+                    user32.GetWindowThreadProcessId(foreground_hwnd, ctypes.byref(fg_pid))
+                    if int(fg_pid.value) in ancestor_pids:
+                        return True
+                return False
+
             def low_level_keyboard_proc(nCode, wParam, lParam):
-                if nCode >= 0:
+                if nCode >= 0 and lParam:
                     kb = ctypes.cast(lParam, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
-                    # Verify if Strawberry's console window has foreground focus
-                    console_hwnd = kernel32.GetConsoleWindow()
-                    foreground_hwnd = user32.GetForegroundWindow()
-                    is_focused = (console_hwnd != 0 and console_hwnd == foreground_hwnd)
+                    is_focused = _is_terminal_focused()
 
                     if self.handle_key_event(wParam, kb.vkCode, is_focused):
-                        from strawberry_cli.core.terminal import close_host_terminal
-
                         self.stop()
                         close_host_terminal()
                         os._exit(0)

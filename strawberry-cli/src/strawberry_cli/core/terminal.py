@@ -12,6 +12,12 @@ except ImportError:
     wintypes = None
 
 SHELL_PROCESS_NAMES = frozenset({"cmd.exe", "powershell.exe", "pwsh.exe"})
+TERMINAL_HOST_NAMES = SHELL_PROCESS_NAMES | frozenset({
+    "windowsterminal.exe",
+    "openconsole.exe",
+    "conhost.exe",
+    "strawberry.exe",
+})
 
 
 def enable_windows_vt_mode() -> None:
@@ -64,6 +70,39 @@ def find_host_shell_pid(
         return None
 
     return None
+
+
+def get_ancestor_pids(
+    current_pid: int,
+    process_map: dict[int, tuple[int, str]],
+) -> set[int]:
+    """Returns the set of terminal/shell ancestor PIDs for `current_pid`."""
+    ancestors: set[int] = set()
+    visited: set[int] = set()
+    pid = current_pid
+    while pid and pid not in visited:
+        visited.add(pid)
+        entry = process_map.get(pid)
+        if entry is None:
+            break
+        parent_pid, _ = entry
+        if not parent_pid or parent_pid in visited:
+            break
+        parent_entry = process_map.get(parent_pid)
+        if parent_entry is not None and parent_entry[1].lower() in TERMINAL_HOST_NAMES:
+            ancestors.add(parent_pid)
+        pid = parent_pid
+    return ancestors
+
+
+def get_current_ancestor_pids() -> set[int]:
+    """Returns ancestor PIDs of the current process on Windows."""
+    if sys.platform != "win32" or ctypes is None:
+        return set()
+    try:
+        return get_ancestor_pids(os.getpid(), _get_windows_process_map())
+    except Exception:
+        return set()
 
 
 def _get_windows_process_map() -> dict[int, tuple[int, str]]:
