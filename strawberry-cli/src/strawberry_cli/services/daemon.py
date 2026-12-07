@@ -141,10 +141,12 @@ def start_daemon_background() -> bool:
         return False
 
     try:
-        # Flags to create completely invisible detached process
-        DETACHED_PROCESS = 0x00000008
-        CREATE_NO_WINDOW = 0x08000000
-        flags = DETACHED_PROCESS | CREATE_NO_WINDOW
+        # Use CREATE_NO_WINDOW alone (combining with DETACHED_PROCESS can cause
+        # console-subsystem EXEs like PyInstaller --onefile to open a new window).
+        CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startupinfo.wShowWindow = 0  # SW_HIDE
 
         spawn_env = os.environ.copy()
         if getattr(sys, "frozen", False):
@@ -161,7 +163,8 @@ def start_daemon_background() -> bool:
         subprocess.Popen(
             cmd,
             env=spawn_env,
-            creationflags=flags,
+            creationflags=CREATE_NO_WINDOW,
+            startupinfo=startupinfo,
             close_fds=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
