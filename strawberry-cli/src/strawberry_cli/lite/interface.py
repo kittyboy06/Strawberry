@@ -8,8 +8,17 @@ class LiteView:
     """Renders formatted screens and banners for the Strawberry Lite experience."""
 
     @staticmethod
+    def clear_screen() -> None:
+        """Clears the terminal screen and moves cursor to top-left on interactive TTYs."""
+        if not sys.stdout.isatty():
+            return
+        sys.stdout.write("\033[2J\033[3J\033[H")
+        sys.stdout.flush()
+
+    @staticmethod
     def print_welcome(years: list[Year]) -> None:
         """Step 1: Welcome Screen."""
+        LiteView.clear_screen()
         sys.stdout.write("\n\033[91m🍓 Welcome to Strawberry!\033[0m\n")
         sys.stdout.write("Your laboratory programs, one command away.\n\n")
         sys.stdout.write("Enter Your Yr:\n\n")
@@ -20,6 +29,7 @@ class LiteView:
     @staticmethod
     def print_subjects(year_name: str, subjects: list[Subject]) -> None:
         """Step 2: Subject Selection Screen."""
+        LiteView.clear_screen()
         sys.stdout.write("\n\033[91m🍓 STRAWBERRY\033[0m\n\n")
         sys.stdout.write(f"Available Subjects — \033[1m{year_name}\033[0m\n\n")
         for idx, sub in enumerate(subjects, 1):
@@ -30,6 +40,7 @@ class LiteView:
     @staticmethod
     def print_experiments(subject_name: str, experiments: list[Experiment]) -> None:
         """Step 3: Laboratory Program Selection Screen."""
+        LiteView.clear_screen()
         sys.stdout.write(f"\n\033[91m🍓 {subject_name.upper()}\033[0m\n\n")
         sys.stdout.write("Available Laboratory Programs:\n\n")
         for exp in experiments:
@@ -39,6 +50,7 @@ class LiteView:
     @staticmethod
     def print_success(program_title: str, file_path: str, copied_to_clipboard: bool) -> None:
         """Step 4: Successful Retrieval and Completion Screen."""
+        LiteView.clear_screen()
         sys.stdout.write("\n\033[91m🍓 STRAWBERRY\033[0m\n\n")
         sys.stdout.write(f"Program: \033[1m{program_title}\033[0m\n\n")
         sys.stdout.write("\033[92m[✓] Program retrieved\033[0m\n")
