@@ -69,9 +69,25 @@ function Invoke-StrawberryInstaller {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
     if ($Version -eq "latest") {
-        $BaseUrl = "https://github.com/$Repo/releases/latest/download"
+        $ResolvedVersion = "latest"
+        try {
+            $releaseInfo = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "Strawberry-Installer" } -UseBasicParsing
+            if ($releaseInfo -and $releaseInfo.tag_name) {
+                $ResolvedVersion = [string]$releaseInfo.tag_name
+            }
+        }
+        catch {
+            $ResolvedVersion = "latest"
+        }
+
+        if ($ResolvedVersion -ne "latest") {
+            $BaseUrl = "https://github.com/$Repo/releases/download/$ResolvedVersion"
+        } else {
+            $BaseUrl = "https://github.com/$Repo/releases/latest/download"
+        }
     } else {
         $Tag = if ($Version.StartsWith("v")) { $Version } else { "v$Version" }
+        $ResolvedVersion = $Tag
         $BaseUrl = "https://github.com/$Repo/releases/download/$Tag"
     }
 
@@ -82,7 +98,7 @@ function Invoke-StrawberryInstaller {
         $TempExe = Join-Path $TempDir "strawberry.exe"
         $TempSums = Join-Path $TempDir "SHA256SUMS.txt"
 
-        Write-Host "[1/5] Downloading strawberry.exe ($Version)..." -ForegroundColor Cyan
+        Write-Host "[1/5] Downloading strawberry.exe ($ResolvedVersion)..." -ForegroundColor Cyan
         Invoke-WebRequest -Uri "$BaseUrl/strawberry.exe" -OutFile $TempExe -UseBasicParsing
 
         Write-Host "[2/5] Verifying SHA-256 checksum..." -ForegroundColor Cyan
