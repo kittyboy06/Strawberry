@@ -48,7 +48,7 @@ class StrawberryConfig(BaseModel):
     """Runtime configuration for Strawberry CLI."""
 
     app_name: str = "Strawberry"
-    version: str = "1.1.0"
+    version: str = "1.2.0"
     tagline: str = "Pick your program. Paste your code."
 
     # Timeout settings
