@@ -1,6 +1,7 @@
 """Strawberry Lite terminal screens and view formatters."""
 
 import sys
+from strawberry_cli.core.terminal import clear_console_screen
 from strawberry_cli.models import Year, Subject, Experiment
 
 
@@ -10,10 +11,7 @@ class LiteView:
     @staticmethod
     def clear_screen() -> None:
         """Clears the terminal screen and moves cursor to top-left on interactive TTYs."""
-        if not sys.stdout.isatty():
-            return
-        sys.stdout.write("\033[2J\033[3J\033[H")
-        sys.stdout.flush()
+        clear_console_screen()
 
     @staticmethod
     def print_welcome(years: list[Year]) -> None:

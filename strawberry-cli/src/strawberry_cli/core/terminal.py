@@ -36,6 +36,57 @@ def enable_windows_vt_mode() -> None:
         pass
 
 
+def clear_console_screen() -> None:
+    """Clears the console screen and resets cursor to (0, 0) on interactive TTYs."""
+    try:
+        if not sys.stdout.isatty():
+            return
+    except Exception:
+        return
+
+    if sys.platform == "win32" and ctypes is not None:
+        try:
+            class COORD(ctypes.Structure):
+                _fields_ = [("X", wintypes.SHORT), ("Y", wintypes.SHORT)]
+
+            class SMALL_RECT(ctypes.Structure):
+                _fields_ = [
+                    ("Left", wintypes.SHORT),
+                    ("Top", wintypes.SHORT),
+                    ("Right", wintypes.SHORT),
+                    ("Bottom", wintypes.SHORT),
+                ]
+
+            class CONSOLE_SCREEN_BUFFER_INFO(ctypes.Structure):
+                _fields_ = [
+                    ("dwSize", COORD),
+                    ("dwCursorPosition", COORD),
+                    ("wAttributes", wintypes.WORD),
+                    ("srWindow", SMALL_RECT),
+                    ("dwMaximumWindowSize", COORD),
+                ]
+
+            kernel32 = ctypes.windll.kernel32
+            handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+            csbi = CONSOLE_SCREEN_BUFFER_INFO()
+            if kernel32.GetConsoleScreenBufferInfo(handle, ctypes.byref(csbi)):
+                cells = csbi.dwSize.X * csbi.dwSize.Y
+                written = wintypes.DWORD(0)
+                origin = COORD(0, 0)
+                kernel32.FillConsoleOutputCharacterW(
+                    handle, ctypes.c_wchar(" "), cells, origin, ctypes.byref(written)
+                )
+                kernel32.FillConsoleOutputAttribute(
+                    handle, csbi.wAttributes, cells, origin, ctypes.byref(written)
+                )
+                kernel32.SetConsoleCursorPosition(handle, origin)
+        except Exception:
+            pass
+
+    sys.stdout.write("\033[2J\033[3J\033[H")
+    sys.stdout.flush()
+
+
 def find_host_shell_pid(
     current_pid: int,
     process_map: dict[int, tuple[int, str]],
