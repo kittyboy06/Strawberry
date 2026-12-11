@@ -314,6 +314,20 @@ if __name__ == '__main__':
     }
 
     setNewExpError(null);
+
+    const normalizedTitle = newExpTitle.trim().toLowerCase();
+    const duplicateExp = experiments.find(
+      (exp) => exp.subject_id === newExpSubId && exp.title.trim().toLowerCase() === normalizedTitle
+    );
+    if (duplicateExp) {
+      setNewExpError(
+        `Duplicate program: "${duplicateExp.title}" already exists at index ${duplicateExp.experiment_number
+          .toString()
+          .padStart(2, '0')}.`
+      );
+      return;
+    }
+
     setIsSubmittingProgram(true);
     try {
       const subjectExps = experiments.filter((exp) => exp.subject_id === newExpSubId);
@@ -2028,13 +2042,28 @@ if __name__ == '__main__':
       {/* 4. MODALS */}
 
       {/* Add Program Modal (VS Code Workbench Authoring) */}
-      {isAddProgramOpen && (
+      {isAddProgramOpen && (() => {
+        const trimmedTitle = newExpTitle.trim().toLowerCase();
+        const liveDuplicate = trimmedTitle
+          ? experiments.find(
+              (exp) => exp.subject_id === newExpSubId && exp.title.trim().toLowerCase() === trimmedTitle
+            )
+          : undefined;
+        const modalError =
+          newExpError ||
+          (liveDuplicate
+            ? `Duplicate program: "${liveDuplicate.title}" already exists at index ${liveDuplicate.experiment_number
+                .toString()
+                .padStart(2, '0')}.`
+            : null);
+
+        return (
         <VscWorkbenchModal
           mode="create"
           windowTitle="Strawberry IDE — New Laboratory Program"
           submitLabel={includeInitialCode ? 'Save & Publish (v1.0)' : 'Save Program'}
           isSubmitting={isSubmittingProgram}
-          error={newExpError}
+          error={modalError}
           subjects={subjects}
           subjectId={newExpSubId}
           onSubjectIdChange={setNewExpSubId}
@@ -2068,7 +2097,8 @@ if __name__ == '__main__':
           }}
           onSubmit={handleCreateProgram}
         />
-      )}
+        );
+      })()}
 
       {/* Add Subject Modal */}
       {isAddSubjectOpen && (
