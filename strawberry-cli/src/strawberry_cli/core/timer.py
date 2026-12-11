@@ -12,10 +12,25 @@ class CountdownTimer:
         self.duration_seconds = max(0.01, duration_seconds)
         self.total_blocks = total_blocks
         self._start_time: Optional[float] = None
+        self._stopped: bool = False
+        self._paused_remaining: Optional[float] = None
 
     def start(self) -> None:
         """Start or restart the countdown."""
+        self._stopped = False
+        self._paused_remaining = None
         self._start_time = time.monotonic()
+
+    def stop(self) -> None:
+        """Stops/freezes the countdown at its current remaining time."""
+        if not self._stopped:
+            self._paused_remaining = self.remaining
+            self._stopped = True
+
+    @property
+    def is_stopped(self) -> bool:
+        """Returns True if the timer has been stopped."""
+        return self._stopped
 
     def reset(self) -> None:
         """Reset the timer to start from the full duration again."""
@@ -31,6 +46,8 @@ class CountdownTimer:
     @property
     def remaining(self) -> float:
         """Remaining time in seconds until timeout."""
+        if self._stopped and self._paused_remaining is not None:
+            return self._paused_remaining
         if self._start_time is None:
             return self.duration_seconds
         rem = self.duration_seconds - self.elapsed
@@ -47,6 +64,8 @@ class CountdownTimer:
     @property
     def is_expired(self) -> bool:
         """Returns True if the countdown has reached zero."""
+        if self._stopped:
+            return False
         return self.remaining <= 0.0
 
     def render_bar(self, colored: bool = True) -> str:
@@ -65,6 +84,11 @@ class CountdownTimer:
         filled_char = "█"
         empty_char = "░"
         bar = (filled_char * filled_count) + (empty_char * empty_count)
+
+        if self._stopped:
+            if not colored:
+                return f"[{bar}] STOPPED"
+            return f"\033[96m[{bar}] STOPPED\033[0m"
 
         if not colored:
             return f"[{bar}] {secs}s"

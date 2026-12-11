@@ -71,6 +71,7 @@ class StrawberryProApp(App):
         self.experiments: list[Experiment] = []
         self.selected_experiment: Optional[Experiment] = None
         self.inactivity_seconds: int = 7
+        self.timer_stopped: bool = False
         self._timer_handle = None
 
     def compose(self) -> ComposeResult:
@@ -120,18 +121,37 @@ class StrawberryProApp(App):
         self.refresh_view()
         self._timer_handle = self.set_interval(1.0, self._tick_inactivity_timer)
 
-    def on_key(self) -> None:
-        """Reset the inactivity countdown on any user keystroke."""
+    def on_key(self, event) -> None:
+        """Stop timer on Space bar, or reset the inactivity countdown on other keystrokes."""
+        if getattr(event, "key", None) == "space":
+            self.stop_inactivity_timer()
+            return
         self.reset_inactivity()
 
+    def stop_inactivity_timer(self) -> None:
+        """Stops the 7-second inactivity timer for the remainder of the session."""
+        self.timer_stopped = True
+        if self._timer_handle is not None:
+            try:
+                self._timer_handle.stop()
+            except Exception:
+                pass
+            self._timer_handle = None
+        timer_badge = self.query_one("#timer-badge", Label)
+        timer_badge.update("⏱ STOPPED")
+
     def reset_inactivity(self) -> None:
-        """Reset countdown to 7 seconds and update badge."""
+        """Reset countdown to 7 seconds and update badge (unless stopped)."""
+        if self.timer_stopped:
+            return
         self.inactivity_seconds = 7
         timer_badge = self.query_one("#timer-badge", Label)
         timer_badge.update("⏱ 7s")
 
     def _tick_inactivity_timer(self) -> None:
         """Decrements inactivity timer every second; exits on zero."""
+        if self.timer_stopped:
+            return
         self.inactivity_seconds -= 1
         timer_badge = self.query_one("#timer-badge", Label)
 

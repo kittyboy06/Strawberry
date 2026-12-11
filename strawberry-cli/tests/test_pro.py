@@ -103,6 +103,11 @@ async def test_strawberry_pro_app_mount_bookmarks_history_and_search(monkeypatch
             app.reset_inactivity()
             assert app.inactivity_seconds == 7
 
+            await pilot.press("space")
+            assert app.timer_stopped is True
+            app.reset_inactivity()
+            assert app.timer_stopped is True
+
 
 def test_pro_state_history_cap():
     with tempfile.TemporaryDirectory() as temp_dir:

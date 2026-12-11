@@ -30,3 +30,14 @@ def test_timer_expiration():
     assert timer.is_expired
     assert timer.remaining == 0.0
     assert timer.remaining_seconds_int == 0
+
+
+def test_timer_stop_prevents_expiration():
+    timer = CountdownTimer(duration_seconds=0.2, total_blocks=5)
+    timer.start()
+    timer.stop()
+    assert timer.is_stopped
+    time.sleep(0.25)
+    assert not timer.is_expired
+    assert timer.remaining > 0.0
+    assert "STOPPED" in timer.render_bar(colored=False)

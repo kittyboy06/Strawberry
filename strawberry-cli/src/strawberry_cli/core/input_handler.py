@@ -17,6 +17,7 @@ class TimedInputHandler:
 
     def __init__(self, timeout_seconds: float = 7.0):
         self.timeout_seconds = timeout_seconds
+        self.timer_stopped: bool = False
 
     def _enable_windows_vt_mode(self) -> None:
         """Enable Virtual Terminal processing for ANSI escape sequences in Windows CMD."""
@@ -57,6 +58,8 @@ class TimedInputHandler:
 
         while True:
             timer.reset()
+            if self.timer_stopped:
+                timer.stop()
             buffer: list[str] = []
             last_second: Optional[int] = None
 
@@ -67,16 +70,17 @@ class TimedInputHandler:
             sys.stdout.flush()
 
             while not timer.is_expired:
-                current_sec = timer.remaining_seconds_int
-                # Update progress bar when the second changes
-                if current_sec != last_second:
-                    last_second = current_sec
-                    current_typed = "".join(buffer)
-                    # Move up 1 line, clear line, write bar, return to prompt line and restore typed text
-                    sys.stdout.write(
-                        f"\r\033[A\033[K{timer.render_bar()}\n\r\033[K{prompt}{current_typed}"
-                    )
-                    sys.stdout.flush()
+                if not timer.is_stopped:
+                    current_sec = timer.remaining_seconds_int
+                    # Update progress bar when the second changes
+                    if current_sec != last_second:
+                        last_second = current_sec
+                        current_typed = "".join(buffer)
+                        # Move up 1 line, clear line, write bar, return to prompt line and restore typed text
+                        sys.stdout.write(
+                            f"\r\033[A\033[K{timer.render_bar()}\n\r\033[K{prompt}{current_typed}"
+                        )
+                        sys.stdout.flush()
 
                 # Check for keyboard input
                 if msvcrt.kbhit():
@@ -109,6 +113,17 @@ class TimedInputHandler:
                     elif char == "\x03":
                         sys.stdout.write("\n")
                         raise KeyboardInterrupt
+
+                    # Handle Space bar (Stops the 7-second countdown timer)
+                    elif char == " ":
+                        if not timer.is_stopped:
+                            self.timer_stopped = True
+                            timer.stop()
+                            current_typed = "".join(buffer)
+                            sys.stdout.write(
+                                f"\r\033[A\033[K{timer.render_bar()}\n\r\033[K{prompt}{current_typed}"
+                            )
+                            sys.stdout.flush()
 
                     # Handle Printable Characters
                     elif char.isprintable():
