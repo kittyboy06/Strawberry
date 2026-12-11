@@ -41,3 +41,8 @@ def test_timer_stop_prevents_expiration():
     assert not timer.is_expired
     assert timer.remaining > 0.0
     assert "STOPPED" in timer.render_bar(colored=False)
+
+    timer.resume()
+    assert not timer.is_stopped
+    time.sleep(0.25)
+    assert timer.is_expired

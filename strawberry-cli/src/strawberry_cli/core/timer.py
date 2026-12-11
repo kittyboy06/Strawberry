@@ -27,6 +27,14 @@ class CountdownTimer:
             self._paused_remaining = self.remaining
             self._stopped = True
 
+    def resume(self) -> None:
+        """Resumes a stopped countdown from its paused remaining time."""
+        if self._stopped:
+            rem = self._paused_remaining if self._paused_remaining is not None else self.duration_seconds
+            self._start_time = time.monotonic() - (self.duration_seconds - rem)
+            self._paused_remaining = None
+            self._stopped = False
+
     @property
     def is_stopped(self) -> bool:
         """Returns True if the timer has been stopped."""

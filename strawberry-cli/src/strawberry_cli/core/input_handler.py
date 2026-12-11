@@ -114,16 +114,20 @@ class TimedInputHandler:
                         sys.stdout.write("\n")
                         raise KeyboardInterrupt
 
-                    # Handle Space bar (Stops the 7-second countdown timer)
+                    # Handle Space bar (Toggles pause/resume for the 7-second countdown timer)
                     elif char == " ":
-                        if not timer.is_stopped:
+                        if timer.is_stopped:
+                            self.timer_stopped = False
+                            timer.resume()
+                            last_second = None
+                        else:
                             self.timer_stopped = True
                             timer.stop()
-                            current_typed = "".join(buffer)
-                            sys.stdout.write(
-                                f"\r\033[A\033[K{timer.render_bar()}\n\r\033[K{prompt}{current_typed}"
-                            )
-                            sys.stdout.flush()
+                        current_typed = "".join(buffer)
+                        sys.stdout.write(
+                            f"\r\033[A\033[K{timer.render_bar()}\n\r\033[K{prompt}{current_typed}"
+                        )
+                        sys.stdout.flush()
 
                     # Handle Printable Characters
                     elif char.isprintable():
