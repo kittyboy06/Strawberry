@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Download Strawberry — Pick your program. Paste your code.</title>
+    <meta
+      name="description"
+      content="Install Strawberry CLI for Windows via PowerShell, Command Prompt, or the standalone installer."
+    />
+    <link rel="icon" type="image/png" href="/strawberry-logo.png" />
+    <style>
+      :root {
+        --bg: #fff9fa;
+        --card: #ffffff;
+        --border: #f5e8eb;
+        --border-strong: #f2c6cf;
+        --crimson: #be123c;
+        --crimson-hover: #9f1239;
+        --crimson-soft: #fff0f3;
+        --text: #2e1e24;
+        --muted: #6b535c;
+        --code-bg: #1e1b22;
+        --code-text: #f8f8f2;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: radial-gradient(circle at top right, #ffe4e9 0%, var(--bg) 45%);
+        color: var(--text);
+        min-height: 100vh;
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 36px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .brand img {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        padding: 4px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .brand p {
+        margin: 2px 0 0;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+
+      .version-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--crimson-soft);
+        color: var(--crimson);
+        border: 1px solid var(--border-strong);
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--crimson);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 26px;
+        box-shadow: 0 4px 20px rgba(190, 18, 60, 0.05);
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+
+      .card h2 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+      }
+
+      .badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--crimson-soft);
+        color: var(--crimson);
+        border: 1px solid var(--border-strong);
+      }
+
+      .desc {
+        margin: 0 0 16px;
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+
+      .cmd-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin: 14px 0 6px;
+      }
+
+      .code-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--code-bg);
+        color: var(--code-text);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.84rem;
+        overflow-x: auto;
+      }
+
+      .code-box code {
+        white-space: nowrap;
+      }
+
+      .copy-btn {
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .copy-btn:hover {
+        background: var(--crimson);
+        border-color: var(--crimson);
+      }
+
+      .exe-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 14px;
+        margin-top: 8px;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        text-decoration: none;
+        padding: 16px 18px;
+        border-radius: 14px;
+        transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .btn-primary {
+        background: var(--crimson);
+        color: #ffffff;
+        border: 1px solid var(--crimson);
+      }
+
+      .btn-primary:hover {
+        background: var(--crimson-hover);
+        transform: translateY(-1px);
+      }
+
+      .btn-secondary {
+        background: var(--crimson-soft);
+        color: var(--text);
+        border: 1px solid var(--border-strong);
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--crimson);
+        transform: translateY(-1px);
+      }
+
+      .btn-title {
+        font-size: 0.98rem;
+        font-weight: 700;
+      }
+
+      .btn-sub {
+        font-size: 0.78rem;
+        opacity: 0.86;
+      }
+
+      .meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 14px;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .meta-row a {
+        color: var(--crimson);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .meta-row a:hover {
+        text-decoration: underline;
+      }
+
+      .shortcuts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        margin-top: 10px;
+      }
+
+      .shortcut {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+
+      .shortcut kbd {
+        display: inline-block;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--crimson);
+        background: var(--card);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 2px 7px;
+        margin-bottom: 4px;
+      }
+
+      .shortcut p {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      footer {
+        text-align: center;
+        margin-top: 32px;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      footer a {
+        color: var(--crimson);
+        text-decoration: none;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <div class="brand">
+          <img src="/strawberry-logo.png" alt="Strawberry Logo" />
+          <div>
+            <h1>Strawberry</h1>
+            <p>Pick your program. Paste your code.</p>
+          </div>
+        </div>
+        <div class="version-pill">
+          <span class="dot"></span>
+          <span id="release-version">Latest Release</span>
+        </div>
+      </header>
+
+      <div class="grid">
+        <!-- PowerShell & CMD Terminal Install -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Install via PowerShell / Terminal</h2>
+            <span class="badge">Recommended</span>
+          </div>
+          <p class="desc">
+            Installs <code>strawberry.exe</code> with SHA-256 verification, updates your user
+            <code>PATH</code>, enables background sync &amp; auto-update, and requires no admin rights.
+          </p>
+
+          <div class="cmd-label">PowerShell / Windows Terminal</div>
+          <div class="code-box">
+            <code id="ps-cmd">irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex</code>
+            <button class="copy-btn" data-copy="ps-cmd">Copy</button>
+          </div>
+
+          <div class="cmd-label">Command Prompt (cmd.exe)</div>
+          <div class="code-box">
+            <code id="cmd-cmd">powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/kittyboy06/Strawberry/main/install.ps1 | iex"</code>
+            <button class="copy-btn" data-copy="cmd-cmd">Copy</button>
+          </div>
+        </section>
+
+        <!-- Direct EXE Downloads -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Download Windows Executables (.exe)</h2>
+            <span class="badge">Windows 10 / 11 (x64)</span>
+          </div>
+          <p class="desc">
+            Prefer a direct download? Choose the guided Windows installer or the standalone portable
+            executable.
+          </p>
+
+          <div class="exe-actions">
+            <a
+              id="setup-exe-link"
+              class="btn-primary"
+              href="https://github.com/kittyboy06/Strawberry/releases/latest/download/Strawberry_Setup.exe"
+            >
+              <span class="btn-title">Download Strawberry_Setup.exe</span>
+              <span class="btn-sub" id="setup-exe-meta">Per-user Windows Installer (PATH + Startup Sync)</span>
+            </a>
+
+            <a
+              id="portable-exe-link"
+              class="btn-secondary"
+              href="https://github.com/kittyboy06/Strawberry/releases/latest/download/strawberry.exe"
+            >
+              <span class="btn-title">Download strawberry.exe</span>
+              <span class="btn-sub" id="portable-exe-meta">Standalone Portable CLI Executable</span>
+            </a>
+          </div>
+
+          <div class="meta-row">
+            <a
+              id="checksums-link"
+              href="https://github.com/kittyboy06/Strawberry/releases/latest/download/SHA256SUMS.txt"
+            >
+              Verify SHA-256 Checksums (SHA256SUMS.txt)
+            </a>
+            <a id="release-page-link" href="https://github.com/kittyboy06/Strawberry/releases/latest">
+              View Release Notes on GitHub →
+            </a>
+          </div>
+        </section>
+
+        <!-- Quick Usage -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Quick Commands &amp; Controls</h2>
+          </div>
+          <div class="shortcuts">
+            <div class="shortcut">
+              <kbd>strawberry</kbd>
+              <p>Launch guided Lite mode &amp; copy code to clipboard.</p>
+            </div>
+            <div class="shortcut">
+              <kbd>strawberry pro</kbd>
+              <p>Launch 3-pane TUI with search, bookmarks &amp; history.</p>
+            </div>
+            <div class="shortcut">
+              <kbd>Space</kbd>
+              <p>Pause or resume the 7-second countdown timer.</p>
+            </div>
+            <div class="shortcut">
+              <kbd>Alt</kbd>
+              <p>Instant focus-aware kill-switch (closes terminal).</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer>
+        Offline-first Laboratory Program Retrieval System ·
+        <a href="https://github.com/kittyboy06/Strawberry">GitHub Repository</a>
+      </footer>
+    </main>
+
+    <script>
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const target = document.getElementById(btn.dataset.copy);
+          if (!target) return;
+          try {
+            await navigator.clipboard.writeText(target.textContent.trim());
+            const orig = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(() => {
+              btn.textContent = orig;
+            }, 1800);
+          } catch {
+            btn.textContent = 'Select & Ctrl+C';
+          }
+        });
+      });
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      fetch('https://api.github.com/repos/kittyboy06/Strawberry/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((release) => {
+          if (!release || !release.tag_name) return;
+          document.getElementById('release-version').textContent = release.tag_name;
+          if (release.html_url) {
+            document.getElementById('release-page-link').href = release.html_url;
+          }
+
+          const assets = Array.isArray(release.assets) ? release.assets : [];
+          for (const asset of assets) {
+            const name = (asset.name || '').toLowerCase();
+            if (name === 'strawberry_setup.exe' && asset.browser_download_url) {
+              document.getElementById('setup-exe-link').href = asset.browser_download_url;
+              const size = formatBytes(asset.size);
+              if (size) {
+                document.getElementById('setup-exe-meta').textContent =
+                  `Per-user Windows Installer · ${size}`;
+              }
+            } else if (name === 'strawberry.exe' && asset.browser_download_url) {
+              document.getElementById('portable-exe-link').href = asset.browser_download_url;
+              const size = formatBytes(asset.size);
+              if (size) {
+                document.getElementById('portable-exe-meta').textContent =
+                  `Standalone Portable CLI · ${size}`;
+              }
+            } else if (name === 'sha256sums.txt' && asset.browser_download_url) {
+              document.getElementById('checksums-link').href = asset.browser_download_url;
+            }
+          }
+        })
+        .catch(() => {
+          // Keep default /releases/latest/download/ fallback links
+        });
+    </script>
+  </body>
+</html>
