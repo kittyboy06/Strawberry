@@ -317,7 +317,8 @@ if __name__ == '__main__':
     setIsSubmittingProgram(true);
     try {
       const subjectExps = experiments.filter((exp) => exp.subject_id === newExpSubId);
-      const nextNum = subjectExps.length + 1;
+      const maxNum = subjectExps.reduce((m, exp) => Math.max(m, exp.experiment_number), 0);
+      const nextNum = maxNum + 1;
 
       // 1. Insert experiment row
       const { data: newExp, error: expError } = await supabase
@@ -466,7 +467,40 @@ if __name__ == '__main__':
     }
   };
 
-  // Delete Experiment and renumber remaining programs in the same subject
+  // Normalize numbering (1..N) across all subjects that have gaps or non-sequential indices
+  const subjectsWithGaps = Array.from(
+    new Set(
+      subjects
+        .filter((sub) => {
+          const list = experiments
+            .filter((e) => e.subject_id === sub.id)
+            .sort((a, b) => a.experiment_number - b.experiment_number);
+          return list.some((exp, idx) => exp.experiment_number !== idx + 1);
+        })
+        .map((sub) => sub.id)
+    )
+  );
+
+  const handleNormalizeAllNumbers = async () => {
+    if (!supabase || isReordering || subjectsWithGaps.length === 0) return;
+    setIsReordering(true);
+    try {
+      for (const subId of subjectsWithGaps) {
+        const orderedIds = experiments
+          .filter((e) => e.subject_id === subId)
+          .sort((a, b) => a.experiment_number - b.experiment_number)
+          .map((e) => e.id);
+        await persistSubjectOrder(orderedIds);
+      }
+      await fetchCatalog();
+    } catch (err: unknown) {
+      alert(`Renumbering failed: ${formatSupabaseError(err, 'Unknown error')}`);
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
+  // Delete Experiment, its Storage files & versions from database, and renumber remaining programs
   const handleDeleteProgram = async (expId: string, title: string) => {
     if (!confirm(`Delete "${title}"?`)) return;
     if (!supabase) return;
@@ -474,10 +508,28 @@ if __name__ == '__main__':
     const deletedExp = experiments.find((e) => e.id === expId);
 
     try {
+      // 1. Remove associated source files from Supabase Storage bucket 'programs'
+      const { data: versionRows } = await supabase
+        .from('experiment_versions')
+        .select('storage_path')
+        .eq('experiment_id', expId);
+
+      const storagePaths = (versionRows || [])
+        .map((v: { storage_path: string }) => v.storage_path?.replace(/^\/+/, ''))
+        .filter(Boolean);
+
+      if (storagePaths.length > 0) {
+        await supabase.storage.from('programs').remove(storagePaths);
+      }
+
+      // 2. Delete versions and experiment row from PostgreSQL
+      await supabase.from('experiment_versions').delete().eq('experiment_id', expId);
       const { error } = await supabase.from('experiments').delete().eq('id', expId);
       if (error) throw error;
+
       if (inspectExp?.id === expId) setInspectExp(null);
 
+      // 3. Renumber remaining programs in the same subject sequentially (1..N)
       if (deletedExp) {
         const remainingIds = experiments
           .filter((e) => e.subject_id === deletedExp.subject_id && e.id !== expId)
@@ -915,6 +967,7 @@ if __name__ == '__main__':
                           <th className="py-2.5 px-3">Subject</th>
                           <th className="py-2.5 px-3">Version</th>
                           <th className="py-2.5 px-3 text-right">Updated</th>
+                          <th className="py-2.5 px-3 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#FDF0F3]">
@@ -941,11 +994,23 @@ if __name__ == '__main__':
                                 </span>
                               </td>
                               <td className="py-3.5 px-3 text-right text-[#6B7280]">{item.updated}</td>
+                              <td className="py-3.5 px-3 text-right">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteProgram(item.id, item.title);
+                                  }}
+                                  className="p-1.5 text-[#8C6D76] hover:text-[#BE123C] transition-colors cursor-pointer"
+                                  title="Delete program from database"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </td>
                             </tr>
                           ))
                         ) : (
                           <tr>
-                            <td colSpan={4} className="py-12 text-center text-[#8C6D76]">
+                            <td colSpan={5} className="py-12 text-center text-[#8C6D76]">
                               <div className="flex flex-col items-center justify-center space-y-2">
                                 <Code2 className="w-7 h-7 text-[#BE123C]/30" />
                                 <div className="text-xs font-semibold text-[#2E1E24]">
@@ -1059,16 +1124,29 @@ if __name__ == '__main__':
                   <h2 className="text-xl font-serif font-bold text-[#2E1E24]">All Laboratory Programs</h2>
                   <p className="text-xs text-[#6B7280]">Browse, verify code hashes, and manage program versions.</p>
                 </div>
-                <button
-                  onClick={() => {
-                    setNewExpSubId(subjects[0]?.id || '');
-                    setIsAddProgramOpen(true);
-                  }}
-                  className="bg-[#BE123C] hover:bg-[#9F1239] text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Program</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  {subjectsWithGaps.length > 0 && (
+                    <button
+                      onClick={handleNormalizeAllNumbers}
+                      disabled={isReordering}
+                      className="bg-[#FAF3F5] hover:bg-[#FDE8EC] text-[#BE123C] border border-[#F2C6CF] px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Fill missing program numbers sequentially (1..N)"
+                    >
+                      <RotateCw className={`w-3.5 h-3.5 ${isReordering ? 'animate-spin' : ''}`} />
+                      <span>Fix Numbering</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      setNewExpSubId(subjects[0]?.id || '');
+                      setIsAddProgramOpen(true);
+                    }}
+                    className="bg-[#BE123C] hover:bg-[#9F1239] text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Program</span>
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
