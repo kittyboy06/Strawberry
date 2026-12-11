@@ -3,6 +3,7 @@ import tempfile
 from pathlib import Path
 from strawberry_cli.lite.workflow import LiteWorkflow
 from strawberry_cli.repository.sqlite_repo import SQLiteCatalogRepository
+from strawberry_cli.core.config import config
 from strawberry_cli.core.input_handler import TimedInputHandler
 from strawberry_cli.services.cache import CacheService
 
@@ -65,6 +66,7 @@ def test_end_to_end_lite_workflow(capsys, monkeypatch):
 
         captured = capsys.readouterr().out
         assert "Welcome to Strawberry!" in captured
+        assert f"v{config.version}" in captured
         assert "Sample Course" in captured
         assert "Program retrieved" in captured
         assert "Integrity verified (SHA-256)" in captured

@@ -1,6 +1,7 @@
 """Strawberry Lite terminal screens and view formatters."""
 
 import sys
+from strawberry_cli.core.config import config
 from strawberry_cli.core.terminal import clear_console_screen
 from strawberry_cli.models import Year, Subject, Experiment
 
@@ -17,7 +18,9 @@ class LiteView:
     def print_welcome(years: list[Year]) -> None:
         """Step 1: Welcome Screen."""
         LiteView.clear_screen()
-        sys.stdout.write("\n\033[91m🍓 Welcome to Strawberry!\033[0m\n")
+        sys.stdout.write(
+            f"\n\033[91m🍓 Welcome to Strawberry!\033[0m \033[90mv{config.version}\033[0m\n"
+        )
         sys.stdout.write("Your laboratory programs, one command away.\n\n")
         sys.stdout.write("Enter Your Yr:\n\n")
         for idx, yr in enumerate(years, 1):
