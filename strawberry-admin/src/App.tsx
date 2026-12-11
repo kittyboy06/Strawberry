@@ -99,6 +99,7 @@ if __name__ == '__main__':
   const [newExpSha, setNewExpSha] = useState<string>('');
   const [newExpError, setNewExpError] = useState<string | null>(null);
   const [isSubmittingProgram, setIsSubmittingProgram] = useState<boolean>(false);
+  const [isReordering, setIsReordering] = useState<boolean>(false);
 
   const [newSubCode, setNewSubCode] = useState<string>('');
   const [newSubName, setNewSubName] = useState<string>('');
@@ -415,15 +416,76 @@ if __name__ == '__main__':
     }
   };
 
-  // Delete Experiment
+  // Safely persist sequential 1..N experiment_number values for a subject
+  // using a two-pass negative offset to satisfy UNIQUE(subject_id, experiment_number).
+  const persistSubjectOrder = async (orderedIds: string[]) => {
+    if (!supabase || orderedIds.length === 0) return;
+
+    for (let i = 0; i < orderedIds.length; i++) {
+      const { error } = await supabase
+        .from('experiments')
+        .update({ experiment_number: -(i + 1) })
+        .eq('id', orderedIds[i]);
+      if (error) throw error;
+    }
+
+    for (let i = 0; i < orderedIds.length; i++) {
+      const { error } = await supabase
+        .from('experiments')
+        .update({ experiment_number: i + 1 })
+        .eq('id', orderedIds[i]);
+      if (error) throw error;
+    }
+  };
+
+  // Change Program Index within its subject and renumber remaining programs
+  const handleChangeProgramIndex = async (exp: Experiment, targetIndex: number) => {
+    if (!supabase || isReordering) return;
+    const subjectExps = experiments
+      .filter((e) => e.subject_id === exp.subject_id)
+      .sort((a, b) => a.experiment_number - b.experiment_number);
+
+    const currentPos = subjectExps.findIndex((e) => e.id === exp.id);
+    if (currentPos === -1) return;
+
+    const clampedTarget = Math.max(1, Math.min(subjectExps.length, targetIndex));
+    if (clampedTarget - 1 === currentPos && exp.experiment_number === clampedTarget) return;
+
+    setIsReordering(true);
+    try {
+      const reordered = [...subjectExps];
+      const [moved] = reordered.splice(currentPos, 1);
+      reordered.splice(clampedTarget - 1, 0, moved);
+
+      await persistSubjectOrder(reordered.map((e) => e.id));
+      await fetchCatalog();
+    } catch (err: unknown) {
+      alert(`Reordering failed: ${formatSupabaseError(err, 'Unknown error')}`);
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
+  // Delete Experiment and renumber remaining programs in the same subject
   const handleDeleteProgram = async (expId: string, title: string) => {
     if (!confirm(`Delete "${title}"?`)) return;
     if (!supabase) return;
+
+    const deletedExp = experiments.find((e) => e.id === expId);
 
     try {
       const { error } = await supabase.from('experiments').delete().eq('id', expId);
       if (error) throw error;
       if (inspectExp?.id === expId) setInspectExp(null);
+
+      if (deletedExp) {
+        const remainingIds = experiments
+          .filter((e) => e.subject_id === deletedExp.subject_id && e.id !== expId)
+          .sort((a, b) => a.experiment_number - b.experiment_number)
+          .map((e) => e.id);
+        await persistSubjectOrder(remainingIds);
+      }
+
       await fetchCatalog();
     } catch (err: unknown) {
       alert(`Deletion failed: ${formatSupabaseError(err, 'Unknown error')}`);
@@ -1015,6 +1077,7 @@ if __name__ == '__main__':
                   {filteredList.length > 0 ? (
                     filteredList.map((exp) => {
                       const sub = subjects.find((s) => s.id === exp.subject_id);
+                      const subjectCount = experiments.filter((e) => e.subject_id === exp.subject_id).length;
                       const isSelected = inspectExp?.id === exp.id;
                       return (
                         <div
@@ -1028,9 +1091,21 @@ if __name__ == '__main__':
                         >
                           <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-bold text-[#BE123C] bg-[#FDE8EC] px-2 py-0.5 rounded-md">
-                                {exp.experiment_number.toString().padStart(2, '0')}
-                              </span>
+                              <select
+                                value={exp.experiment_number}
+                                disabled={isReordering}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => handleChangeProgramIndex(exp, Number(e.target.value))}
+                                title="Change program index"
+                                aria-label={`Program index for ${exp.title}`}
+                                className="font-mono text-xs font-bold text-[#BE123C] bg-[#FDE8EC] hover:bg-[#FAD5DC] border border-[#F2C6CF] px-1.5 py-0.5 rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#BE123C]/30 disabled:opacity-50"
+                              >
+                                {Array.from({ length: Math.max(subjectCount, exp.experiment_number) }, (_, i) => i + 1).map((num) => (
+                                  <option key={num} value={num}>
+                                    {num.toString().padStart(2, '0')}
+                                  </option>
+                                ))}
+                              </select>
                               <span className="text-sm font-semibold text-[#2E1E24] truncate">
                                 {exp.title}
                               </span>

@@ -14,7 +14,7 @@ from strawberry_cli.core.config import config
 
 GITHUB_REPO = "kittyboy06/Strawberry"
 RELEASES_LATEST_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
-DEFAULT_CHECK_INTERVAL_SECONDS = 900  # 15 minutes (respects GitHub API rate limits)
+DEFAULT_CHECK_INTERVAL_SECONDS = 300  # 5 minutes (respects GitHub API rate limits)
 
 
 def parse_version(version_str: str) -> tuple[int, ...]:

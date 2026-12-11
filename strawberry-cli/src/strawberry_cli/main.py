@@ -78,7 +78,7 @@ def pro_command():
 @app.command(name="daemon", help="Run the background synchronization daemon.")
 def daemon_command(
     interval: Optional[int] = typer.Option(
-        None, "--interval", "-i", help="Polling interval in seconds (default 240)."
+        None, "--interval", "-i", help="Polling interval in seconds (default 120)."
     ),
     detach: bool = typer.Option(
         False, "--detach", help="Spawn the daemon detached in the background and exit."

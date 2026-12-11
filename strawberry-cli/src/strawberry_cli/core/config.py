@@ -48,7 +48,7 @@ class StrawberryConfig(BaseModel):
     """Runtime configuration for Strawberry CLI."""
 
     app_name: str = "Strawberry"
-    version: str = "1.2.1"
+    version: str = "1.5.0"
     tagline: str = "Pick your program. Paste your code."
 
     # Timeout settings
@@ -59,7 +59,7 @@ class StrawberryConfig(BaseModel):
         default_factory=lambda: float(os.getenv("STRAWBERRY_NETWORK_TIMEOUT_SECONDS", "10.0"))
     )
     daemon_poll_interval_seconds: int = Field(
-        default_factory=lambda: int(os.getenv("STRAWBERRY_DAEMON_POLL_INTERVAL_SECONDS", "240"))
+        default_factory=lambda: int(os.getenv("STRAWBERRY_DAEMON_POLL_INTERVAL_SECONDS", "120"))
     )
 
     # Local storage paths
